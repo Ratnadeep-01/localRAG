@@ -1,0 +1,41 @@
+import os
+import streamlit as st
+from dotenv import load_dotenv
+from langchain_community.llms import Ollama
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+
+# 1. Environment and tracing settings
+load_dotenv()
+os.environ["LANGCHAIN_TRACING_V2"] = os.getenv("LANGCHAIN_TRACING_V2", "false")
+os.environ["LANGCHAIN_API_KEY"] = os.getenv("LANGCHAIN_API_KEY", "")
+os.environ["LANGCHAIN_PROJECT"] = os.getenv("LANGCHAIN_PROJECT", "Langchain Series")
+
+# 2. Streamlit Web UI
+st.set_page_config(page_title="LangChain Demo with Ollama", layout="centered")
+st.title("LangChain Demo With Llama 2")
+
+user_input = st.text_input("Enter your prompt:")
+
+# 3. Prompt Template
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "You are a helpful assistant. Please respond to user queries clearly."),
+    ("user", "Question: {question}")
+])
+
+# 4. Ollama LLM & Output Parser
+llm = Ollama(model="llama2")
+output_parser = StrOutputParser()
+
+# 5. LCEL Chain
+chain = prompt | llm | output_parser
+
+# 6. Run Inference
+if user_input:
+    with st.spinner("Generating response..."):
+        try:
+            response = chain.invoke({"question": user_input})
+            st.markdown(response)
+        except Exception as e:
+            st.error(f"Error connecting to Ollama: {e}")
+            st.info("Make sure the Ollama desktop app or daemon is running in the background.")
